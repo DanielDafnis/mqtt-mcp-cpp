@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Same memory settings as esp32_tool_server, so the numbers carry over to it.
+CONFIG_MQTT_PROTOCOL_5=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=14336
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_EXTRA_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_LWIP_IRAM_OPTIMIZATION=n
+CONFIG_LWIP_EXTRA_IRAM_OPTIMIZATION=n
+# Lower this if your board has less flash.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# The image is close to 1 MB on Xtensa chips and over it on the RISC-V ones (ESP32-C3, C6), so the default 1 MB
+# app partition is too small. This built-in table has a 1.5 MB app partition and still fits 2 MB of flash.
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

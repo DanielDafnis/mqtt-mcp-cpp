@@ -1,0 +1,42 @@
+version: "0.1.0"
+description: >-
+  Model Context Protocol (MCP 2026-07-28) over MQTT 5 for ESP32: a stateless
+  tool server and client in C++17, with the esp-mqtt transport port.
+url: "https://github.com/DanielDafnis/mqtt-mcp-cpp"
+repository: "https://github.com/DanielDafnis/mqtt-mcp-cpp.git"
+issues: "https://github.com/DanielDafnis/mqtt-mcp-cpp/issues"
+license: "Apache-2.0"
+tags:
+  - mcp
+  - mqtt
+  - json-rpc
+dependencies:
+  # 5.0's esp-mqtt lacks esp_mqtt_client_unregister_event(). Built with 5.1, 5.3, 5.5 and 6.0.
+  idf: ">=5.1"
+  bblanchon/arduinojson: "^7.4.2"
+  # ESP-IDF 6 moved esp-mqtt out of the framework and into the component registry.
+  espressif/mqtt:
+    version: "*"
+    rules:
+      - if: "idf_version >=6.0"
+# A published component carries the library, its port and the ESP32 examples, not the host build or tests.
+files:
+  exclude:
+    - ".claude/**/*"
+    - ".vscode/**/*"
+    - "CLAUDE.md"
+    - ".env"
+    - "**/*.pem"
+    - "**/*.key"
+    - ".github/**/*"
+    - "build*/**/*"
+    - "cmake/**/*"
+    - "docs/**/*"
+    - "tests/**/*"
+    - "src/port/paho/**/*"
+    - "examples/echo_server/**/*"
+    - "examples/tool_client/**/*"
+    - "examples/CMakeLists.txt"
+    - "**/managed_components/**/*"
+    - "**/sdkconfig"
+    - "**/dependencies.lock"

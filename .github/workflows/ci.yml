@@ -1,0 +1,304 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hard-rules:
+    # AGENTS.md rules a script can check: SPDX headers, no library names under include/, no exceptions or RTTI in
+    # the core, only JSON-RPC and MCP error codes, and one version across the packaging files.
+    name: Hard rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: .github/ci/hard-rules.sh
+
+  hosted:
+    # The full suite: unit, conformance (with the checklist coverage check), Paho port and installed package.
+    name: Hosted (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC, nlohmann, Paho, examples
+            cc: gcc
+            cxx: g++
+            flags: -DMCP_PAHO=BUNDLED -DMCP_BUILD_EXAMPLES=ON
+          - name: Clang, nlohmann, Paho
+            cc: clang
+            cxx: clang++
+            flags: -DMCP_PAHO=BUNDLED
+          - name: GCC, ArduinoJson
+            cc: gcc
+            cxx: g++
+            flags: -DMCP_JSON_BACKEND=arduinojson -DMCP_BUILD_PORT_PAHO=OFF
+          - name: GCC, tools only
+            cc: gcc
+            cxx: g++
+            flags: -DMCP_ENABLE_RESOURCES=OFF -DMCP_ENABLE_PROMPTS=OFF -DMCP_BUILD_PORT_PAHO=OFF
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSSL (TLS for the bundled Paho)
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev ninja-build
+      - name: Configure
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMCP_WARNINGS_AS_ERRORS=ON ${{ matrix.flags }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  embedded-profile:
+    # MCP_PROFILE_EMBEDDED on the host: the fixed-capacity containers run the same suite, with each JSON backend.
+    name: Embedded profile (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [arduinojson, nlohmann]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure
+        run: >
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMCP_WARNINGS_AS_ERRORS=ON
+          -DMCP_PROFILE_EMBEDDED=ON -DMCP_JSON_BACKEND=${{ matrix.backend }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: ASan and UBSan (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: hosted
+            flags: ""
+          - name: embedded, ArduinoJson
+            flags: -DMCP_PROFILE_EMBEDDED=ON -DMCP_JSON_BACKEND=arduinojson
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure
+        run: >
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMCP_ENABLE_SANITIZERS=ON -DMCP_BUILD_PORT_PAHO=OFF
+          ${{ matrix.flags }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  no-exceptions-probe:
+    # The core alone, with the host compiler, under the flags a microcontroller build uses.
+    name: Core under -fno-exceptions -fno-rtti
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DMCP_BUILD_TESTS=OFF -DMCP_BUILD_PORT_PAHO=OFF
+          -DCMAKE_CXX_FLAGS="-fno-exceptions -fno-rtti"
+      - name: Build mcp_core
+        run: cmake --build build --target mcp_core -j
+
+  arm-none-eabi:
+    # A real newlib cross-compile of the core; the library is built, not linked, and its sections are reported.
+    name: arm-none-eabi (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [hosted, embedded]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+      - name: Configure
+        run: >
+          cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=MinSizeRel
+          -DMCP_BUILD_TESTS=OFF ${{ matrix.profile == 'embedded' && '-DMCP_PROFILE_EMBEDDED=ON -DMCP_JSON_BACKEND=arduinojson' || '' }}
+      - name: Build mcp_core
+        run: cmake --build build --target mcp_core -j
+      - name: Section sizes
+        run: arm-none-eabi-size -t build/libmcp_core.a | tail -1
+
+  esp-idf:
+    # Both ESP32 examples as ESP-IDF projects, which builds this repository as a component. The peer variant also
+    # compiles MessageTask. No hardware here; the board results are in the README.
+    name: ESP-IDF ${{ matrix.idf }} ${{ matrix.example }} (${{ matrix.target }}${{ matrix.peer && ', peer call' || '' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [esp32_tool_server, esp32_led, esp32_ram_probe]
+        target: [esp32, esp32s2]
+        idf: [v5.5]
+        peer: [false]
+        include:
+          - example: esp32_tool_server
+            target: esp32s2
+            idf: v5.5
+            peer: true
+          # The oldest and newest ESP-IDF releases the component manifest allows.
+          - example: esp32_tool_server
+            target: esp32s2
+            idf: v5.1
+            peer: true
+          - example: esp32_tool_server
+            target: esp32s2
+            idf: v6.0
+            peer: true
+          - example: esp32_led
+            target: esp32
+            idf: v5.1
+            peer: false
+          - example: esp32_led
+            target: esp32
+            idf: v6.0
+            peer: false
+          # The other chip families: one more Xtensa core, and the two RISC-V ones, whose images are larger.
+          - example: esp32_led
+            target: esp32s3
+            idf: v5.5
+            peer: false
+          - example: esp32_led
+            target: esp32c3
+            idf: v5.5
+            peer: false
+          - example: esp32_led
+            target: esp32c6
+            idf: v5.5
+            peer: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ matrix.idf }}
+          target: ${{ matrix.target }}
+          path: examples/${{ matrix.example }}
+          command: >-
+            idf.py ${{ matrix.peer && '-D SDKCONFIG_DEFAULTS="sdkconfig.defaults;../../.github/ci/esp32-peer.defaults"' || '' }}
+            build
+
+  integration:
+    name: Integration (Mosquitto)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev ninja-build
+      - name: Start Mosquitto
+        run: |
+          docker run -d --name mosquitto -p 1883:1883 \
+            -v "$PWD/tests/integration/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" eclipse-mosquitto:2
+          for attempt in $(seq 1 30); do
+            (exec 3<>/dev/tcp/127.0.0.1/1883) 2>/dev/null && exit 0
+            sleep 1
+          done
+          docker logs mosquitto
+          exit 1
+      - name: Configure
+        run: >
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMCP_PAHO=BUNDLED -DMCP_BUILD_INTEGRATION_TESTS=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        env:
+          MCP_TEST_BROKER: tcp://localhost:1883
+        run: ctest --test-dir build --output-on-failure -L integration
+      - name: Broker log
+        if: failure()
+        run: docker logs mosquitto
+
+  fuzz:
+    # A short run per target and backend, seeded from tests/fuzz/corpus: catches a crash a change brings into code
+    # every inbound message reaches.
+    name: Fuzz (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [nlohmann, arduinojson]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMCP_BUILD_FUZZERS=ON -DMCP_BUILD_TESTS=OFF \
+            -DMCP_BUILD_PORT_PAHO=OFF -DMCP_JSON_BACKEND=${{ matrix.backend }}
+          cmake --build build -j
+      - name: Run 60 s per target
+        run: |
+          for target in jsonrpc_parse node_route; do
+            mkdir -p "work-$target" "crashes-$target"
+            ./build/tests/fuzz_$target -max_total_time=60 -max_len=8192 -artifact_prefix="crashes-$target/" \
+              "work-$target" "tests/fuzz/corpus/$target"
+          done
+      - name: Keep crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes-${{ matrix.backend }}
+          path: crashes-*
+
+  api-docs:
+    # Every public declaration has a Doxygen comment, and the comments are well formed: Doxyfile fails on any
+    # warning. The output is built to check it, not published.
+    name: API reference (Doxygen)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y doxygen
+      - name: Doxygen
+        run: mkdir -p build && doxygen
+
+  lint-diff:
+    # Only the lines a PR changes are checked. clang-format covers every C++ file; clang-tidy covers the library
+    # (include/ and src/, without the ESP-IDF port, which has no host compile commands), because the tests'
+    # check macros make it too noisy to gate on.
+    name: Lint changed lines
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch origin "${{ github.base_ref }}"
+      - run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy
+      - name: clang-format
+        run: |
+          format_diff="$(command -v clang-format-diff || find /usr/bin /usr/lib/llvm-* -name 'clang-format-diff*' | head -1)"
+          echo "using $format_diff ($(clang-format --version))"
+          git diff -U0 "origin/${{ github.base_ref }}...HEAD" -- '*.cpp' '*.hpp' > format-input.diff
+          python3 "$format_diff" -p1 -style=file < format-input.diff > format.diff
+          if [ -s format.diff ]; then cat format.diff; exit 1; fi
+      - name: Compile database for both JSON backends
+        run: |
+          cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DMCP_PAHO=BUNDLED
+          cmake -B build-aj -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DMCP_JSON_BACKEND=arduinojson -DMCP_BUILD_PORT_PAHO=OFF
+          python3 -c "import json; a=json.load(open('build/compile_commands.json')); b=json.load(open('build-aj/compile_commands.json')); seen={e['file'] for e in a}; json.dump(a+[e for e in b if e['file'] not in seen], open('build/compile_commands.json','w'))"
+      - name: clang-tidy
+        run: |
+          tidy_diff="$(find /usr/bin /usr/lib/llvm-* -name 'clang-tidy-diff*' | head -1)"
+          git diff -U0 "origin/${{ github.base_ref }}...HEAD" -- 'include/*.hpp' 'src/*.cpp' 'src/*.hpp' \
+            ':!src/port/esp_idf' > pr.diff
+          python3 "$tidy_diff" -p1 -path build -j "$(nproc)" -quiet < pr.diff | tee tidy.txt
+          ! grep -qE ': (warning|error):' tidy.txt

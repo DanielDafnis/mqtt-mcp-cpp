@@ -1,0 +1,10 @@
+prefix=${pcfiledir}/@MCP_PC_PREFIX_FROM_PCFILEDIR@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: mqtt-mcp-cpp
+Description: Model Context Protocol over MQTT 5, for desktops and microcontrollers (core library)
+URL: https://github.com/DanielDafnis/mqtt-mcp-cpp
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir}@MCP_PC_DEFINITIONS@
+Libs: -L${libdir} -lmcp_core

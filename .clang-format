@@ -1,0 +1,23 @@
+---
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++17
+
+IndentWidth: 4
+ColumnLimit: 120
+AccessModifierOffset: -4
+
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+DerivePointerAlignment: false
+
+BreakBeforeBraces: Attach
+NamespaceIndentation: None
+FixNamespaceComments: true
+IndentCaseLabels: true
+SpacesBeforeTrailingComments: 2
+
+SortIncludes: true
+IncludeBlocks: Preserve
+
+ReflowComments: true

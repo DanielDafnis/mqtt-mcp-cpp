@@ -1,0 +1,9 @@
+# Commits listed here are skipped by `git blame` (run with
+# `--ignore-revs-file .git-blame-ignore-revs`, or set once via
+# `git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub's own
+# blame view picks this file up automatically) because they are
+# mechanical, whole-tree reformats with no behavior change -- blaming
+# them for a line's history is never what you actually want.
+
+# Reformat entire tree with clang-format
+e0646982d5774ca5ff032608cc310e9af06ac07e

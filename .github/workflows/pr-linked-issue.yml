@@ -1,0 +1,38 @@
+name: PR linked issue
+
+# Separate from ci.yml so editing a PR description reruns only this check.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  pr-linked-issue:
+    # CONTRIBUTING.md: a contributor's PR closes an issue that already exists. The maintainer's own PRs are exempt.
+    name: PR is linked to an existing issue
+    if: github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Require "Closes #N" for an existing issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          REPO: ${{ github.repository }}
+        run: |
+          issue="$(printf '%s' "$PR_BODY" | grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)"
+          if [ -z "$issue" ]; then
+            echo "::error::The PR description must contain 'Closes #<issue>' for an existing issue (see CONTRIBUTING.md)."
+            exit 1
+          fi
+          if ! kind="$(gh api "repos/$REPO/issues/$issue" --jq 'if .pull_request then "pull request" else "issue" end')"; then
+            echo "::error::#$issue does not exist in $REPO."
+            exit 1
+          fi
+          if [ "$kind" != "issue" ]; then
+            echo "::error::#$issue is a pull request, not an issue."
+            exit 1
+          fi
+          echo "Linked to issue #$issue."

@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# API reference for the public headers. From the repository root: mkdir -p build && doxygen. Output: build/doxygen.
+# Undocumented public API is a warning, and CI fails on warnings.
+
+PROJECT_NAME           = "mqtt-mcp-cpp"
+PROJECT_BRIEF          = "Model Context Protocol over MQTT 5, from a Linux host down to a microcontroller"
+OUTPUT_DIRECTORY       = build/doxygen
+INPUT                  = include src/port/paho/include src/port/esp_idf/include
+FILE_PATTERNS          = *.hpp
+RECURSIVE              = YES
+# Implementation details are documented for contributors, but are not part of the API reference.
+EXCLUDE                = include/mcp/detail
+EXCLUDE_SYMBOLS        = detail
+
+JAVADOC_AUTOBRIEF      = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+HIDE_UNDOC_MEMBERS     = NO
+SORT_MEMBER_DOCS       = NO
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = include src/port/paho/include src/port/esp_idf/include
+STRIP_FROM_INC_PATH    = include src/port/paho/include src/port/esp_idf/include
+
+# Document what a full hosted build offers, and let the ESP-IDF headers parse without ESP-IDF.
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = MCP_ENABLE_RESOURCES MCP_ENABLE_PROMPTS CONFIG_MQTT_EVENT_QUEUE_SIZE=2 CONFIG_MQTT_PROTOCOL_5
+
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+WARN_LOGFILE           =
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_XML           = YES
+XML_OUTPUT             = xml
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+SEARCHENGINE           = YES
+USE_MDFILE_AS_MAINPAGE =

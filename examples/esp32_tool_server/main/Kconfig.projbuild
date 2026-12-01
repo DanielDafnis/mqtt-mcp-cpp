@@ -1,0 +1,55 @@
+menu "mqtt-mcp-cpp esp32_tool_server example"
+
+    config MCP_EXAMPLE_WIFI_SSID
+        string "WiFi SSID"
+        default "myssid"
+        help
+            SSID of the access point this example connects to before
+            starting the MQTT client. WiFi
+            provisioning stays in the example, not the library.
+
+    config MCP_EXAMPLE_WIFI_PASSWORD
+        string "WiFi password"
+        default "mypassword"
+        help
+            WPA/WPA2 password for MCP_EXAMPLE_WIFI_SSID.
+
+    config MCP_EXAMPLE_BROKER_URI
+        string "MQTT broker URI"
+        default "mqtt://192.168.1.10:1883"
+        help
+            esp_mqtt_client_config_t's broker.address.uri. Must be a broker
+            with MQTT5 support (e.g. Mosquitto >= 2.0) -- this example
+            hardcodes mcp::transport::CorrelationMode::Mqtt5Properties
+            rather than probing, since esp-mqtt supports MQTT5 and this
+            example enables it in sdkconfig.defaults. With Mosquitto, set
+            "set_tcp_nodelay true" on the broker: with Nagle's algorithm
+            on, each request takes about 190 ms longer.
+
+    config MCP_EXAMPLE_BROKER_MAX_PACKET_SIZE
+        int "Broker's Maximum Packet Size in bytes (0 = no limit)"
+        default 0
+        range 0 268435455
+        help
+            The broker's Maximum Packet Size (Mosquitto's max_packet_size).
+            esp-mqtt does not expose the value the broker sends in CONNACK,
+            so set it here. Publishes larger than this are refused instead
+            of making the broker drop the connection.
+
+    config MCP_EXAMPLE_PEER_DEVICE
+        string "Device to call every few seconds (empty = make no calls)"
+        default ""
+        help
+            Leave empty for a device that only serves its tools. Set it to
+            the device id of a peer with an "echo" tool, for example
+            "echo-server" while examples/echo_server runs on a computer,
+            and this device also calls that tool. The calls run on the
+            esp-mqtt task through mcp::port::esp_idf::MessageTask.
+
+    config MCP_EXAMPLE_PEER_CALL_INTERVAL_MS
+        int "Time between calls to the peer, in milliseconds"
+        default 5000
+        range 100 3600000
+        depends on MCP_EXAMPLE_PEER_DEVICE != ""
+
+endmenu

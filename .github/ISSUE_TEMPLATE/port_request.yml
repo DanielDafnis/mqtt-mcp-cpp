@@ -1,0 +1,44 @@
+name: Port request
+description: Ask for (or offer to contribute) support for a new platform.
+title: "[port]: "
+labels: ["port"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A port implements `ITransport` (and usually `IClock`) against one
+        platform's MQTT client — see AGENTS.md's "Architecture" section for
+        what the porting layer is and isn't responsible for.
+  - type: input
+    id: platform
+    attributes:
+      label: Target platform / MCU
+      description: e.g. STM32H7 + lwIP, RP2040 W, a specific RTOS.
+    validations:
+      required: true
+  - type: input
+    id: mqtt-client
+    attributes:
+      label: Available MQTT client library on that platform
+      description: Name and, if you know it, whether it supports MQTT 5.
+    validations:
+      required: true
+  - type: input
+    id: budget
+    attributes:
+      label: RAM / flash budget, if known
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Are you offering to build this port yourself?
+      options:
+        - "Yes, I'd like to contribute the port"
+        - "No, requesting someone else pick it up"
+        - Not sure yet
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links to the platform's MQTT client docs, any constraints (no exceptions/RTTI, no heap after init under MCP_PROFILE_EMBEDDED — see ADR-0004) you already know apply.

@@ -1,0 +1,88 @@
+name: Bug report
+description: Something built or behaved incorrectly.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This project's bugs are highly environment-dependent (host vs.
+        microcontroller, JSON backend, broker vendor) — the fields below
+        exist because a report missing them is usually unactionable.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you expected instead, and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps or a minimal code snippet, if possible.
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target
+      options:
+        - Linux / SBC (hosted)
+        - ESP32
+        - Other microcontroller
+        - Not platform-specific
+    validations:
+      required: true
+  - type: input
+    id: transport-port
+    attributes:
+      label: Transport port
+      description: e.g. PahoTransport, EspMqttTransport, a custom ITransport
+    validations:
+      required: true
+  - type: input
+    id: broker
+    attributes:
+      label: MQTT broker and version
+      description: e.g. Mosquitto 2.0.18, EMQX 5.x, HiveMQ CE — if applicable
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Build profile
+      options:
+        - Default (hosted)
+        - MCP_PROFILE_EMBEDDED
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: json-backend
+    attributes:
+      label: JSON backend
+      options:
+        - nlohmann::json (default)
+        - ArduinoJson
+        - Not sure
+  - type: input
+    id: version
+    attributes:
+      label: Commit, tag, or release
+      description: git SHA or tag you built against.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Build log, ctest output, or a runtime log/stack trace. Pasted text, not a screenshot.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and didn't find this one already reported.
+          required: true
+        - label: I can reproduce this against a real broker or the test suite's fake broker (not just something I assume is happening).
+          required: false

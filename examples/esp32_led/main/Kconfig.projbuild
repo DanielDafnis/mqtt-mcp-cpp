@@ -1,0 +1,42 @@
+menu "mqtt-mcp-cpp esp32_led example"
+
+    config MCP_EXAMPLE_WIFI_SSID
+        string "WiFi SSID"
+        default "myssid"
+
+    config MCP_EXAMPLE_WIFI_PASSWORD
+        string "WiFi password"
+        default "mypassword"
+
+    config MCP_EXAMPLE_BROKER_URI
+        string "MQTT broker URI"
+        default "mqtt://192.168.1.10:1883"
+        help
+            An MQTT 5 broker, for example Mosquitto 2. The PC running
+            tool_client must use the same broker.
+
+    config MCP_EXAMPLE_DEVICE_ID
+        string "Device id"
+        default "esp32-led"
+        help
+            The name MCP clients use to reach this board: letters, digits,
+            '-' and '_'. Give each board on the same broker its own.
+
+    config MCP_EXAMPLE_LED_GPIO
+        int "LED GPIO number"
+        default 2
+        range 0 48
+        help
+            The GPIO driving the LED. Wire GPIO -> 330 ohm resistor -> LED
+            anode (long leg), LED cathode -> GND. Many dev boards also have
+            an LED on a GPIO already; an addressable RGB LED (WS2812) will
+            not work, since it needs a data protocol, not a level.
+
+    config MCP_EXAMPLE_LED_ACTIVE_LOW
+        bool "The LED lights when the GPIO is low"
+        default n
+        help
+            Set this when the LED is wired between 3.3 V and the GPIO
+            instead of between the GPIO and GND.
+
+endmenu

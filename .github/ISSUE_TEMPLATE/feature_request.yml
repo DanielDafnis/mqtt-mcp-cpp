@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a new capability or a change to existing behavior.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The gap or friction you hit, not the solution yet.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Does this touch any of the following?
+      description: These usually mean the change needs an ADR (docs/adr/) before it can be merged — see CONTRIBUTING.md. No wrong answer here, just flag it so review starts in the right place.
+      options:
+        - label: A public header under include/
+        - label: The MQTT wire format (topics, payload shape, correlation convention)
+        - label: A new or changed dependency
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context

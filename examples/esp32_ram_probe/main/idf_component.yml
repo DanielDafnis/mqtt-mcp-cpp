@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# The key must match the repository's directory name, as must REQUIRES in this directory's CMakeLists.txt.
+dependencies:
+  idf: ">=5.1"
+  mqtt-mcp-cpp:
+    path: "../../.."

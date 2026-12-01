@@ -1,0 +1,226 @@
+# SPDX-License-Identifier: Apache-2.0
+# ESP-IDF menuconfig options for the mqtt-mcp-cpp component. Each value becomes the matching MCP_* compile
+# definition (see the ESP_PLATFORM branch of CMakeLists.txt). Defaults are sized for a small tool device.
+
+menu "mqtt-mcp-cpp"
+
+    config MCP_ESP_MQTT5
+        bool "Use MQTT 5 request and reply properties"
+        default y
+        select MQTT_PROTOCOL_5
+        help
+            Turns on esp-mqtt's MQTT 5 support, which CorrelationMode::Mqtt5Properties needs: without
+            it the port cannot read a request's response topic, so the device never answers. Turn it
+            off only for an MQTT 3.1.1 broker, with CorrelationMode::TopicPair on every device.
+
+    menu "Strings and messages"
+
+        config MCP_MAX_TOPIC_LEN
+            int "Longest topic, id or name (MCP_MAX_TOPIC_LEN)"
+            range 146 4096
+            default 160
+            help
+                Capacity of every short string: topics, device ids, tool names and titles. Every such
+                string reserves this many bytes whatever it holds. The longest topic this project builds
+                is 146 characters (two 64-character device ids), so smaller values are refused.
+
+        config MCP_MAX_DESCRIPTION_LEN
+            int "Longest tool description (MCP_MAX_DESCRIPTION_LEN)"
+            range 64 8192
+            default 512
+            help
+                Every tool reserves this many bytes for its description. A tool whose description is
+                longer is refused when it is added, rather than cut off.
+
+        config MCP_MAX_PAYLOAD_BYTES
+            int "Largest MQTT message body (MCP_MAX_PAYLOAD_BYTES)"
+            range 512 65535
+            default 4096
+            help
+                Largest request or reply, in bytes. Larger incoming messages are dropped, and replies
+                that do not fit fail. Every message buffer reserves this much. A tools/list reply grows
+                with every tool and its schema.
+
+        config MCP_MAX_USER_PROPERTIES
+            int "MQTT 5 user properties per message (MCP_MAX_USER_PROPERTIES)"
+            range 1 32
+            default 4
+
+        config MCP_MAX_USER_PROPERTY_BYTES
+            int "Bytes for one message's user properties (MCP_MAX_USER_PROPERTY_BYTES)"
+            range 32 4096
+            default 128
+            help
+                Every message reserves this many bytes, shared by all of its user properties: each
+                name and value takes its own length plus one byte. A node sends one property, 26
+                bytes.
+
+    endmenu
+
+    menu "Server (answering calls)"
+
+        config MCP_MAX_TOOLS
+            int "Tools per device (MCP_MAX_TOOLS)"
+            range 1 256
+            default 8
+
+        config MCP_MAX_METHODS
+            int "Registered MCP methods (MCP_MAX_METHODS)"
+            range 4 64
+            default 12
+            help
+                A tools-only server registers 4 (server/discover, subscriptions/listen, tools/list,
+                tools/call). Resources add 3 and prompts add 2.
+
+        config MCP_MAX_METHOD_NAME_LEN
+            int "Longest method name (MCP_MAX_METHOD_NAME_LEN)"
+            range 32 256
+            default 48
+            help
+                Every method slot reserves this many bytes for its name. The longest method this
+                project registers is resources/templates/list, 24 characters.
+
+        config MCP_MAX_SCHEMA_PROPERTIES
+            int "Required arguments per tool schema (MCP_MAX_SCHEMA_PROPERTIES)"
+            range 1 64
+            default 8
+
+        config MCP_MAX_CONTENT_BLOCKS
+            int "Content blocks in one tool result (MCP_MAX_CONTENT_BLOCKS)"
+            range 1 32
+            default 4
+
+        config MCP_DEDUP_WINDOW_BYTES
+            int "Bytes kept for answering repeated requests (MCP_DEDUP_WINDOW_BYTES)"
+            range 1024 262144
+            default 8192
+            help
+                Recent replies are stored here, each taking only its own size, so a QoS 1
+                redelivery is answered without running the tool again. Must hold at least one reply
+                of MCP_MAX_PAYLOAD_BYTES plus a key of two MCP_MAX_TOPIC_LEN strings; the build
+                fails otherwise.
+
+    endmenu
+
+    menu "Client (making calls)"
+
+        config MCP_MAX_PENDING_REQUESTS
+            int "Calls to other devices in flight at once (MCP_MAX_PENDING_REQUESTS)"
+            range 1 128
+            default 4
+            help
+                Only used when this device calls other devices' tools.
+
+        config MCP_MAX_POSTED_JOBS
+            int "Jobs waiting for the esp-mqtt task (MCP_MAX_POSTED_JOBS)"
+            range 1 32
+            default 4
+            help
+                Only used with MessageTask (mcp/port/esp_idf_message_task.hpp), which runs calls to
+                other devices on the esp-mqtt task. Each slot reserves about 72 bytes. MessageTask
+                also needs MQTT_USE_CUSTOM_CONFIG and MQTT_EVENT_QUEUE_SIZE of at least 2.
+
+    endmenu
+
+    menu "Connection"
+
+        config MCP_MAX_TRACKED_FILTERS
+            int "Subscriptions restored after a reconnect (MCP_MAX_TRACKED_FILTERS)"
+            range 2 128
+            default 8
+
+        config MCP_CONNECT_PUBLISH_BYTES
+            int "Bytes for retained messages republished after a reconnect (MCP_CONNECT_PUBLISH_BYTES)"
+            range 1024 65535
+            default 6144
+            help
+                A node keeps up to 5 retained messages here (presence, capability, and the tools,
+                resources and prompts documents it serves), each taking only its own size; the
+                example's three take about 1.5 KB. Must hold one
+                message of MCP_MAX_PAYLOAD_BYTES plus three MCP_MAX_TOPIC_LEN strings and its user
+                properties; the build fails otherwise.
+
+    endmenu
+
+    menu "JSON pools"
+
+        config MCP_JSON_VALUE_POOL
+            int "JSON values kept in a fixed pool (MCP_JSON_VALUE_POOL)"
+            range 1 1024
+            default 32
+            help
+                Each JSON value's state comes from this pool, allocated once at startup, so requests
+                don't fragment the heap. Past it, values use the heap; json::pool_stats() counts
+                those and reports the peak, which is what to size this from.
+
+        config MCP_JSON_CHUNK_POOL
+            int "512-byte JSON arena chunks kept in a fixed pool (MCP_JSON_CHUNK_POOL)"
+            range 1 1024
+            default 32
+            help
+                Each chunk takes about 580 bytes. Past the pool, chunks use the heap; json::pool_stats()
+                counts those and reports the peak.
+
+    endmenu
+
+    menu "Resources and prompts"
+
+        config MCP_ENABLE_RESOURCES
+            bool "Build resources/* support (MCP_ENABLE_RESOURCES)"
+            default y
+
+        config MCP_ENABLE_PROMPTS
+            bool "Build prompts/* support (MCP_ENABLE_PROMPTS)"
+            default y
+
+        config MCP_MAX_RESOURCES
+            int "Resources per registry (MCP_MAX_RESOURCES)"
+            depends on MCP_ENABLE_RESOURCES
+            range 1 128
+            default 4
+
+        config MCP_MAX_RESOURCE_TEMPLATES
+            int "Resource templates per registry (MCP_MAX_RESOURCE_TEMPLATES)"
+            depends on MCP_ENABLE_RESOURCES
+            range 1 64
+            default 2
+
+        config MCP_MAX_RESOURCE_CONTENTS
+            int "Contents in one resources/read result (MCP_MAX_RESOURCE_CONTENTS)"
+            depends on MCP_ENABLE_RESOURCES
+            range 1 16
+            default 2
+
+        config MCP_MAX_RESOURCE_TEXT_BYTES
+            int "Largest resource body (MCP_MAX_RESOURCE_TEXT_BYTES)"
+            depends on MCP_ENABLE_RESOURCES
+            range 64 65535
+            default 512
+
+        config MCP_MAX_RESOURCE_SUBSCRIPTIONS
+            int "Resource subscriptions (MCP_MAX_RESOURCE_SUBSCRIPTIONS)"
+            depends on MCP_ENABLE_RESOURCES
+            range 1 64
+            default 2
+
+        config MCP_MAX_PROMPTS
+            int "Prompts per registry (MCP_MAX_PROMPTS)"
+            depends on MCP_ENABLE_PROMPTS
+            range 1 128
+            default 4
+
+        config MCP_MAX_PROMPT_MESSAGES
+            int "Messages in one prompts/get result (MCP_MAX_PROMPT_MESSAGES)"
+            depends on MCP_ENABLE_PROMPTS
+            range 1 32
+            default 4
+
+        config MCP_MAX_PROMPT_ARGUMENTS
+            int "Arguments per prompt (MCP_MAX_PROMPT_ARGUMENTS)"
+            depends on MCP_ENABLE_PROMPTS
+            range 1 32
+            default 4
+
+    endmenu
+
+endmenu

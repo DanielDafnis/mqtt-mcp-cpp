@@ -1,0 +1,69 @@
+# CMake build output (includes FetchContent-fetched deps like nlohmann_json
+# under build/_deps/ -- those are pulled at configure time, never vendored)
+build/
+build-*/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+Testing/
+_deps/
+
+# Everything under docs/ is local working notes (architecture notes,
+# implementation plans, research) except the ADRs (the public decision
+# record) and the MQTT binding specification (docs/architecture/mqtt-binding.md).
+docs/*
+!docs/adr/
+!docs/architecture/
+!docs/assets/
+!docs/site/
+docs/site/.venv/
+__pycache__/
+docs/architecture/*
+!docs/architecture/mqtt-binding.md
+
+# Compiled/intermediate artifacts, wherever they end up
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.elf
+*.bin
+*.hex
+*.map
+# The fuzzers' seed inputs are data, not build output.
+!tests/fuzz/corpus/**
+
+# Embedded toolchain build dirs (ESP-IDF, PlatformIO, Zephyr west workspace)
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+.pio/
+.pioenvs/
+.piolibdeps/
+build.ninja
+.west/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Local environment / secrets (broker credentials, TLS-PSK material, etc.)
+.env
+*.pem
+*.key
+
+# Claude Code personal tooling config (hooks, subagents, skills) -- not a
+# cross-agent standard like AGENTS.md, kept local rather than in repo history
+.claude/
+CLAUDE.md

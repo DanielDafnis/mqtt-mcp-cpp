@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# This repository's root, three levels up. The component name in main/CMakeLists.txt's REQUIRES is that
+# directory's name, so a clone under another name must change both.
+dependencies:
+  idf: ">=5.1"
+  mqtt-mcp-cpp:
+    path: "../../.."
