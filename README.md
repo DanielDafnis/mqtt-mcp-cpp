@@ -6,7 +6,7 @@ a few tens of kilobytes of RAM, so the devices on one broker can offer tools
 to each other and call them.
 
 [![CI](https://github.com/DanielDafnis/mqtt-mcp-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielDafnis/mqtt-mcp-cpp/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/DanielDafnis/mqtt-mcp-cpp?color=blue)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)](CMakeLists.txt)
 [![MQTT 5.0](https://img.shields.io/badge/MQTT-5.0-660066)](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html)
 [![MCP 2026-07-28](https://img.shields.io/badge/MCP-2026--07--28-1f6feb)](https://modelcontextprotocol.io/specification/2026-07-28)
